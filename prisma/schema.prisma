@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  }
+
+enum Role {
+  ADMIN
+  CASHIER
+}
+
+model User {
+  id        String       @id @default(cuid())
+  fullName  String
+  username  String       @unique
+  password  String
+  role      Role         @default(CASHIER)
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  sales     Sale[]
+  expenses  Expense[]
+  shifts    ShiftClose[]
+}
+
+model Product {
+  id             String     @id @default(cuid())
+  name           String
+  barcode        String?    @unique
+  buyingPrice    Float
+  sellingPrice   Float
+  wholesalePrice Float?
+  stockQuantity  Int        @default(0)
+  createdAt      DateTime   @default(now())
+  saleItems      SaleItem[]
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  totalAmount   Float
+  paymentMethod String
+  cashierId     String
+  cashier       User          @relation(fields: [cashierId], references: [id])
+  items         SaleItem[]
+  creditRecord  CreditRecord?
+  createdAt     DateTime      @default(now())
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+}
+
+model CreditRecord {
+  id            String          @id @default(cuid())
+  customerName  String
+  customerPhone String
+  totalOwed     Float
+  amountPaid    Float           @default(0)
+  status        String          @default("UNPAID")
+  saleId        String          @unique
+  sale          Sale            @relation(fields: [saleId], references: [id])
+  payments      CreditPayment[]
+  createdAt     DateTime        @default(now())
+}
+
+model CreditPayment {
+  id             String       @id @default(cuid())
+  creditRecordId String
+  creditRecord   CreditRecord @relation(fields: [creditRecordId], references: [id])
+  amount         Float
+  note           String?
+  createdAt      DateTime     @default(now())
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  title        String
+  amount       Float
+  category     String
+  recordedById String
+  recordedBy   User     @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model ShiftClose {
+  id           String   @id @default(cuid())
+  cashierId    String
+  cashier      User     @relation(fields: [cashierId], references: [id])
+  expectedCash Float
+  countedCash  Float
+  difference   Float
+  momoTotal    Float    @default(0)
+  creditTotal  Float    @default(0)
+  note         String?
+  createdAt    DateTime @default(now())
+}
