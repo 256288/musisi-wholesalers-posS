@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import AdminNav from '@/components/AdminNav';
@@ -11,6 +11,9 @@ interface Product {
   buyingPrice: number;
   sellingPrice: number;
   wholesalePrice: number | null;
+  unitType: string;
+  bulkUnitName: string | null;
+  unitsPerBulk: number;
   stockQuantity: number;
 }
 
@@ -22,6 +25,9 @@ export default function InventoryPage() {
   const [buyingPrice, setBuyingPrice] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
   const [wholesalePrice, setWholesalePrice] = useState('');
+  const [unitType, setUnitType] = useState('PIECE');
+  const [bulkUnitName, setBulkUnitName] = useState('Sack');
+  const [unitsPerBulk, setUnitsPerBulk] = useState('50');
   const [stockQuantity, setStockQuantity] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -43,7 +49,7 @@ export default function InventoryPage() {
     const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, barcode, buyingPrice, sellingPrice, wholesalePrice, stockQuantity }),
+      body: JSON.stringify({ name, barcode, buyingPrice, sellingPrice, wholesalePrice, unitType, bulkUnitName, unitsPerBulk, stockQuantity }),
     });
 
     const data = await res.json();
@@ -69,7 +75,7 @@ export default function InventoryPage() {
     await fetch('/api/products', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, addStock: Number(qty) }),
+      body: JSON.stringify({ id, addStock: Number(qty), isBulk: true }),
     });
     loadProducts();
   }
@@ -123,14 +129,20 @@ export default function InventoryPage() {
           <form onSubmit={handleAdd} className="space-y-3">
             <input type="text" required placeholder="Item Name (e.g. Kakira Sugar 50kg)" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
             <input type="text" placeholder="Barcode (Optional)" value={barcode} onChange={(e) => setBarcode(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
+            <select value={unitType} onChange={(e) => setUnitType(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm bg-white"><option value="PIECE">Sold by Piece / Unit</option><option value="WEIGHT">Sold by Weight / Loose (kg)</option></select>{unitType === "WEIGHT" && (<div className="grid grid-cols-2 gap-2"><input type="text" required placeholder="Bulk Name (Sack)" value={bulkUnitName} onChange={(e) => setBulkUnitName(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" /><input type="number" step="any" required placeholder="Kg per Sack (50)" value={unitsPerBulk} onChange={(e) => setUnitsPerBulk(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" /></div>)}
             <div className="grid grid-cols-2 gap-2">
-              <input type="number" required placeholder="Buying (UGX)" value={buyingPrice} onChange={(e) => setBuyingPrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
-              <input type="number" required placeholder="Retail (UGX)" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
+              <input type="number" required placeholder={unitType === "WEIGHT" ? "Buying / 1 kg (UGX)" : "Buying (UGX)"} value={buyingPrice} onChange={(e) => setBuyingPrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
+              <input type="number" required placeholder={unitType === "WEIGHT" ? "Retail / 1 kg (UGX)" : "Retail (UGX)"} value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input type="number" placeholder="Wholesale (UGX)" value={wholesalePrice} onChange={(e) => setWholesalePrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
-              <input type="number" required placeholder="Opening Stock" value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
+              <input type="number" placeholder={unitType === "WEIGHT" ? "Wholesale / 1 kg" : "Wholesale (UGX)"} value={wholesalePrice} onChange={(e) => setWholesalePrice(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
+              <input type="number" required placeholder={unitType === "WEIGHT" ? "No. of Sacks (e.g. 2)" : "Opening Stock"} value={stockQuantity} onChange={(e) => setStockQuantity(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-slate-900 text-sm" />
             </div>
+            {unitType === "WEIGHT" && Number(stockQuantity) > 0 && Number(unitsPerBulk) > 0 && (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold">
+                Total Stock: {Number(stockQuantity)} {bulkUnitName || 'Sack'}(s) × {Number(unitsPerBulk)} kg = {(Number(stockQuantity) * Number(unitsPerBulk)).toLocaleString()} kg
+              </div>
+            )}
             <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">
               Save Product
             </button>
@@ -165,7 +177,7 @@ export default function InventoryPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${p.stockQuantity <= 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-800'}`}>
-                    {p.stockQuantity} left
+                    {p.unitType === 'WEIGHT' && p.unitsPerBulk > 1 ? ` (s),  kg left` : ` left`}
                   </span>
                   <button onClick={() => handleRestock(p.id, p.name)} className="p-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg border border-emerald-200" title="Restock">
                     <Plus className="w-4 h-4" />
@@ -185,3 +197,6 @@ export default function InventoryPage() {
     </div>
   );
 }
+
+
+

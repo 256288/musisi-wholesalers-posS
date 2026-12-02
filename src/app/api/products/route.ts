@@ -1,41 +1,44 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
   const products = await prisma.product.findMany({ orderBy: { name: 'asc' } });
   return NextResponse.json(products);
 }
 
 export async function POST(req: Request) {
-  try {
-    const user = await getSessionUser();
-    if (!user || user.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Admins only' }, { status: 403 });
-    }
-
-    const { name, barcode, buyingPrice, sellingPrice, wholesalePrice, stockQuantity } = await req.json();
-    if (!name || !buyingPrice || !sellingPrice) {
-      return NextResponse.json({ error: 'Name, buying price, and selling price are required' }, { status: 400 });
-    }
-
-    const product = await prisma.product.create({
-      data: {
-        name: name.trim(),
-        barcode: barcode?.trim() || null,
-        buyingPrice: Number(buyingPrice),
-        sellingPrice: Number(sellingPrice),
-        wholesalePrice: wholesalePrice ? Number(wholesalePrice) : null,
-        stockQuantity: Number(stockQuantity) || 0,
-      },
-    });
-    return NextResponse.json(product, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: 'Failed to add product' }, { status: 500 });
+  const user = await getSessionUser();
+  if (!user || user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Admins only' }, { status: 403 });
   }
+
+  const body = await req.json();
+  const { name, barcode, buyingPrice, sellingPrice, wholesalePrice, stockQuantity, unitType, bulkUnitName, unitsPerBulk } = body;
+
+  if (!name || buyingPrice == null || sellingPrice == null) {
+    return NextResponse.json({ error: 'Name, buying price, and retail price are required' }, { status: 400 });
+  }
+
+  const perBulk = Number(unitsPerBulk) > 0 ? Number(unitsPerBulk) : 1;
+  const rawQty = Number(stockQuantity) || 0;
+  const totalBaseStock = unitType === 'WEIGHT' ? rawQty * perBulk : rawQty;
+
+  const product = await prisma.product.create({
+    data: {
+      name: name.trim(),
+      barcode: barcode?.trim() || null,
+      buyingPrice: Number(buyingPrice),
+      sellingPrice: Number(sellingPrice),
+      wholesalePrice: wholesalePrice ? Number(wholesalePrice) : null,
+      unitType: unitType || 'PIECE',
+      bulkUnitName: unitType === 'WEIGHT' ? (bulkUnitName?.trim() || 'Sack') : null,
+      unitsPerBulk: unitType === 'WEIGHT' ? perBulk : 1,
+      stockQuantity: totalBaseStock,
+    },
+  });
+
+  return NextResponse.json(product, { status: 201 });
 }
 
 export async function PATCH(req: Request) {
@@ -46,9 +49,15 @@ export async function PATCH(req: Request) {
 
   const body = await req.json();
   if (body.addStock) {
+    const existing = await prisma.product.findUnique({ where: { id: body.id } });
+    if (!existing) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+
+    const multiplier = body.isBulk && existing.unitType === 'WEIGHT' ? existing.unitsPerBulk : 1;
+    const incrementAmount = Number(body.addStock) * multiplier;
+
     const updated = await prisma.product.update({
       where: { id: body.id },
-      data: { stockQuantity: { increment: Number(body.addStock) } },
+      data: { stockQuantity: { increment: incrementAmount } },
     });
     return NextResponse.json(updated);
   }

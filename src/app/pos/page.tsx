@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, Search, ShoppingCart, Trash2, Printer, Shield, ClipboardCheck } from 'lucide-react';
@@ -104,7 +104,7 @@ export default function PosPage() {
       <header className="bg-blue-700 text-white px-4 py-3 flex items-center justify-between no-print">
         <div className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5" />
-          <h1 className="font-bold">Musisi Wholesalers — POS</h1>
+          <h1 className="font-bold">Musisi Wholesalers â€” POS</h1>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={openShiftModal} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
@@ -215,7 +215,7 @@ export default function PosPage() {
                   <p className="text-sm font-medium text-slate-900">{item.name}</p>
                   <p className="text-xs text-slate-500">UGX {item.price.toLocaleString()} each</p>
                 </div>
-                <input type="number" min={1} max={item.maxStock} value={item.quantity} onChange={(e) => updateQty(item.productId, Number(e.target.value))} className="w-14 px-2 py-1 border rounded-lg text-center text-sm text-slate-900" />
+                <input type="number" min={0.1} step="any" max={item.maxStock} value={item.quantity} onChange={(e) => updateQty(item.productId, Number(e.target.value))} className="w-14 px-2 py-1 border rounded-lg text-center text-sm text-slate-900" />
                 <button onClick={() => updateQty(item.productId, 0)} className="text-red-500 p-1"><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}
@@ -240,7 +240,7 @@ export default function PosPage() {
               </div>
             )}
             <button onClick={handleCheckout} disabled={loading || cart.length === 0} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition disabled:opacity-50">
-              {loading ? 'Processing...' : `Complete Sale • UGX ${total.toLocaleString()}`}
+              {loading ? 'Processing...' : `Complete Sale â€¢ UGX ${total.toLocaleString()}`}
             </button>
           </div>
         </div>
